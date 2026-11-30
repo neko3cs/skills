@@ -1,7 +1,7 @@
 {
   "name": "skills",
   "displayName": "neko3cs Skills",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Personal agent skills collection by neko3cs (refactoring, scripting, AGENTS.md management, and persona skills).",
   "author": {
     "name": "neko3cs",
