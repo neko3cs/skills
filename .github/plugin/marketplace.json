@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "Personal agent skills marketplace by neko3cs",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "skills",
       "description": "Personal agent skills collection by neko3cs (refactoring, scripting, AGENTS.md management, and persona skills).",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "source": "./"
     }
   ]
