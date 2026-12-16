@@ -1,6 +1,6 @@
 ---
 name: rust-development
-description: Guards Rust code written by an AI against hallucinated crate APIs and non-idiomatic code by enforcing a cargo feedback loop (check, clippy with -D warnings, doc, test, fmt) until every error and warning is gone, and by looking up the real API in the locally cached crate source instead of guessing. Use whenever writing, modifying, or fixing Rust code or a Cargo project — implementing features, fixing compile or borrow-checker errors, adding crates ("Rustで実装して", "Rustのコードを書いて", "Rustのコードを修正して", "コンパイルエラーを直して", "cargoのエラーを直して", "クレートを追加して", "write this in Rust", "fix this Rust code", "fix the borrow checker error").
+description: Use before writing or changing any Rust code — load it at the start of the task, not after the first compile error. Applies whenever you write, modify, or fix `.rs` files or work in a Cargo project (a `Cargo.toml` is present), even if the request never says "Rust" (e.g. "このCLIにオプションを追加して" in a Rust repo), and for "Rustで実装して", "Rustのコードを修正して", "コンパイルエラーを直して", "クレートを追加して", "write this in Rust", "fix the borrow checker error". Prevents hallucinated crate APIs and non-idiomatic code by enforcing a cargo loop (check, clippy -D warnings, doc, test, fmt) until no errors or warnings remain, and by reading the cached crate source instead of guessing.
 license: MIT
 ---
 
