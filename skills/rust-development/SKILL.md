@@ -33,9 +33,9 @@ Rust は他言語より学習データが少なく、AI が書くとクレート
 
 ## 3. 検証ループ
 
-コードを新規作成・変更したら、完了報告の前に次を**この順で**実行します。
+コードを新規作成・変更したら、完了報告の前に次を**この順で**実行します。Bash でも PowerShell でも同じコマンドで実行できます。
 
-```bash
+```shell
 cargo check --all-targets                  # 型・所有権・存在しない API の早期検出
 cargo clippy --all-targets -- -D warnings  # Rust らしい書き方への矯正（警告もエラー扱い）
 cargo doc --no-deps                        # doc コメントの構文エラー・intra-doc link 切れの検出
@@ -63,12 +63,22 @@ cargo fmt                                  # 最後に標準フォーマット�
 優先順位は次のとおりです。
 
 1. **ローカルキャッシュのソース（最優先）**：`Cargo.lock` と同じバージョンのソースが確実に手元にある。
+   **Bash:**
    ```bash
    cargo fetch   # 未取得なら取得する
    ls "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/ | grep '^<crate>-'
-   grep -rn "pub fn <method>" "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/<crate>-<version>/src
+   grep -rn "fn <method>" "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/<crate>-<version>/src
    ```
-   - メソッドが見つからない場合は、trait のメソッドかもしれないので `impl .* for` や `pub trait` も検索する。
+
+   **PowerShell:**
+   ```powershell
+   cargo fetch   # 未取得なら取得する
+   $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+   Get-ChildItem (Join-Path $cargoHome 'registry/src/*/<crate>-*') -Directory | Select-Object -ExpandProperty Name
+   Get-ChildItem (Join-Path $cargoHome 'registry/src/*/<crate>-<version>/src') -Recurse -Filter *.rs |
+       Select-String 'fn <method>'
+   ```
+   - trait のメソッドは `pub fn` ではなく `fn` だけで定義されるため、`pub` を付けずに検索する。見つからなければ `impl .* for` や `pub trait` も検索する。
    - `#[cfg(feature = "...")]` で囲まれていないかも確認する。
    - `examples/` と `tests/` は実際の使い方の確認に役立つ。
 2. **docs.rs**：バージョンを指定して見る（`https://docs.rs/<crate>/<version>/<crate>/`）。`latest` は使っているバージョンと違う可能性がある。
