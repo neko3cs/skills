@@ -61,7 +61,7 @@ npx skills add neko3cs/skills -g
 
 | スキル | 説明 |
 | :--- | :--- |
-| **delegate-to-claude** | Antigravity や Codex など Claude Code 以外のエージェントから、`claude -p` に実装・調査・Markdown 執筆などの手を動かす作業を委譲し、呼び出し元のコンテキストとトークンを節約します。 |
+| **delegate-to-claude** | Antigravity や Codex など Claude Code 以外のエージェントから、`claude -p` に実装・調査・Markdown 執筆などの手を動かす作業を委譲し、呼び出し元のコンテキストとトークンを節約します。`--model`（Sonnet / Opus / Haiku / Fable 等、デフォルトは Sonnet）でモデル指定できます。 |
 | **dotnet-scripting** | C# file-based apps と `dotnet run -` を使い、.NET でワンライナーや小さなデータ処理スクリプトを実行する方法を案内します。 |
 | **hello-world** | グローバルスキルの構造を示すための基本的なサンプルです。 |
 | **neko3cs-tone** | neko3cs の過去記事をもとに、日本語の原稿を本人の言葉選び・語尾・文のリズムに寄せます。 |
