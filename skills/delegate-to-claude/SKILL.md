@@ -1,6 +1,6 @@
 ---
 name: delegate-to-claude
-description: Delegate hands-on implementation, code exploration, testing, or Markdown/document writing to the Claude Code CLI (`claude -p`) to save context and tokens in the calling agent (Antigravity, Codex, Copilot CLI, etc.). Do NOT use when already running inside Claude Code. When combined with another task skill (e.g. "/some-skill /delegate-to-claude"), read only this skill first and pass the other skill's SKILL.md path to Claude Code instead of reading it yourself. Use when the user invokes /delegate-to-claude or /use-claude, or asks to offload work to Claude Code ("Claudeに任せて", "Claude Codeで実装して", "Claudeに書いてもらって", "delegate to Claude", "offload to Claude Code").
+description: Delegate hands-on implementation, code exploration, testing, or Markdown/document writing to the Claude Code CLI (`claude -p`) to save context and tokens in the calling agent (Antigravity, Codex, Copilot CLI, etc.). Supports optional model selection via `--model <family>` (e.g. Sonnet, Opus, Haiku, Fable; defaults to Sonnet, always using the latest alias without version numbers). Do NOT use when already running inside Claude Code. When combined with another task skill (e.g. "/some-skill /delegate-to-claude"), read only this skill first and pass the other skill's SKILL.md path to Claude Code instead of reading it yourself. Use when the user invokes /delegate-to-claude or /use-claude (optionally with `--model`), or asks to offload work to Claude Code ("Claudeに任せて", "Claude Codeで実装して", "Claudeに書いてもらって", "OpusでClaudeに任せて", "delegate to Claude", "offload to Claude Code").
 license: MIT
 compatibility:
   - Requires `claude` CLI on PATH
@@ -28,27 +28,39 @@ compatibility:
 ### 1. 権限とモデルの扱い
 
 - **権限**: `~/.claude/settings.json`（および対象プロジェクトの Claude Code 設定）にそのまま従います。`--permission-mode`、`--dangerously-skip-permissions`、`--allowedTools` などで権限を上書きしません。権限不足でツールが拒否された場合は、何が拒否されたかをユーザーに報告します。
-- **モデル**: デフォルトで `--model sonnet` を指定します。ユーザーが別モデル（例: `opus`）を明示した場合のみ差し替えます。
 - **実行環境**: `claude` CLI は認証情報（Keychain 等）と外部 API 通信が必要なため、ネットワークや認証アクセスが制限されたサンドボックス内ではなく、許可された環境（サンドボックス外）で実行します。
+- **モデル**: 呼び出し時にモデル名が指定された場合（例: `/delegate-to-claude --model Opus`、`--model Sonnet`、`--model Haiku`、`--model Fable`、または「Opus で任せて」などの自然言語指定）は、そのモデルファミリー名を小文字のエイリアスに正規化して `claude` の `--model <model>` に渡します。無指定の場合はデフォルトの `sonnet` を使います。
+  - **モデル番号は指定しない**: `sonnet` / `opus` / `haiku` / `fable` のようにバージョン番号を含まないエイリアスのみを渡し、`claude` CLI にそのファミリーで利用可能な最上位バージョンを選択させます（バージョン付きのフルモデル ID には展開しません）。
+
+| ユーザーの指定 | `claude` に渡す `--model` |
+| :--- | :--- |
+| 指定なし | `sonnet`（デフォルト） |
+| `--model Sonnet` / `sonnet` | `sonnet` |
+| `--model Opus` / `opus` | `opus` |
+| `--model Haiku` / `haiku` | `haiku` |
+| `--model Fable` / `fable` | `fable` |
+| その他のモデルファミリー名 | 小文字にしたファミリー名エイリアス（バージョン番号なし） |
 
 ### 2. Claude Code の呼び出し
+
+`<model>` には手順 1 で決めたモデルエイリアス（無指定時は `sonnet`）を入れます。
 
 短い指示はそのまま渡します。
 
 ```bash
-claude -p "<指示>" --model sonnet --output-format json
+claude -p "<指示>" --model <model> --output-format json
 ```
 
 仕様が長い場合は、シェル引数のエスケープ崩れやコマンド承認の不一致を避けるため、一時ファイル（例: `/tmp/claude-brief-<識別子>.md`）に仕様を書き出し、`--add-dir /tmp` を添えて参照させます。完了後に一時ファイルを削除します。
 
 ```bash
-claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model sonnet --add-dir /tmp --output-format json
+claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model <model> --add-dir /tmp --output-format json
 ```
 
 他スキルの `SKILL.md` を渡す場合も、その親ディレクトリを `--add-dir` に追加します。
 
 ```bash
-claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model sonnet --add-dir /tmp --add-dir /path/to/skills --output-format json
+claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model <model> --add-dir /tmp --add-dir /path/to/skills --output-format json
 ```
 
 ### 3. 指示に含める項目
@@ -64,7 +76,7 @@ claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model 
 2. 修正や追加作業が必要な場合は、控えておいた `session_id` で同一セッションを再開し、ゼロからの再読み込みを避けます。
 
 ```bash
-claude -p "<修正指示>" -r <session_id> --model sonnet --output-format json
+claude -p "<修正指示>" -r <session_id> --model <model> --output-format json
 ```
 
 3. 結果に問題がなければ、一時ファイルを削除したうえでユーザーへ簡潔に報告します。
