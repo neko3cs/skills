@@ -1,6 +1,6 @@
 ---
 name: delegate-to-claude
-description: Explicitly-invoked skill to delegate lower-level hands-on work (implementation, codebase exploration, test-fix loops, Markdown/document writing) to the Claude Code CLI (`claude -p`) while the calling agent stays strictly in charge of higher-level work (design, planning, ideation, architecture, final review). Supports optional model selection via `--model <family>` (e.g. Sonnet, Opus, Haiku, Fable; defaults to Sonnet, always using the latest alias without version numbers). ONLY invoke when the user explicitly writes `/delegate-to-claude` in that turn; NEVER auto-invoke or continue delegating on subsequent turns without `/delegate-to-claude`. Do NOT use when already running inside Claude Code. When combined with another task skill (e.g. "/some-skill /delegate-to-claude"), read only this skill first and pass the other skill's SKILL.md path to Claude Code instead of reading it yourself.
+description: Explicitly-invoked skill to delegate lower-level hands-on work (implementation, codebase exploration, test-fix loops, Markdown/document writing) to Claude Code CLI (`claude -p`) while the calling agent owns higher-level work (design, planning, ideation, architecture, final review). Supports `--model <family>` (e.g. Sonnet, Opus, Haiku, Fable; default Sonnet, latest alias without version numbers). ONLY run when explicitly invoked in that turn via the harness's explicit syntax (`/delegate-to-claude`, `$delegate-to-claude`, or namespaced forms); NEVER auto-invoke or continue delegating on later turns without explicit invocation. Do NOT use inside Claude Code. When combined with another lower-level task skill, skip reading it and pass its SKILL.md path to Claude Code.
 disable-model-invocation: true
 license: MIT
 compatibility:
@@ -12,8 +12,8 @@ compatibility:
 
 ## 発動条件とスコープ
 
-- **明示呼び出し限定（1ターン限り）**: このスキルは、ユーザーがそのターンで明示的に `/delegate-to-claude` を指定した場合にのみ実行します。
-- **後続ターンでの自動委譲を禁止**: 同一セッション内で一度このスキルを読み込んだ・実行した後であっても、後続のユーザー発言に `/delegate-to-claude` の指定がなければ Claude Code を呼び出さず、呼び出し元エージェント自身が通常どおり対応します。
+- **明示呼び出し限定（1ターン限り）**: このスキルは、ユーザーがそのターンで各ハーネスの明示呼び出し構文（`/delegate-to-claude`、`$delegate-to-claude`、プラグイン名前空間付きの `/skills:delegate-to-claude` 等）を指定した場合にのみ実行します。
+- **後続ターンでの自動委譲を禁止**: 同一セッション内で一度このスキルを読み込んだ・実行した後であっても、後続のユーザー発言に明示的なスキル指定がなければ Claude Code を呼び出さず、呼び出し元エージェント自身が通常どおり対応します。権限拒否や確認質問などで中断した場合も同様であり、次ターンで委譲を継続するには再度スキルを明示指定してもらう必要がある旨をユーザーに案内します。
 - **自己再帰の禁止**: すでに Claude Code として動作している場合は、このスキルが Claude Code 以外のエージェント専用であることを伝えて作業を拒否し、その場で中断します（委譲も自己実行も行いません）。
 - **事前確認**: `claude` コマンドが利用できない場合は、未導入であることをユーザーに伝えて中断します。
 
@@ -37,7 +37,7 @@ compatibility:
 ## トークン節約の原則
 
 - **呼び出し元でファイルを読みすぎない**: 対象ファイルをすべて自分で読んでから委譲するとトークンの二重払いになります。呼び出し元は設計・方針・対象パス・制約・完了条件だけを渡し、探索と読み込みは Claude Code に任せます。
-- **他スキルが併記されたら丸ごと委譲する**: ユーザーが別の作業系スキルを併記した場合（例: `/<other-skill> /delegate-to-claude`）、そのスキルの `SKILL.md` を自分で読み込まず、システムから得ている `SKILL.md` の絶対パスを Claude Code への指示に渡して実行させます。`SKILL.md` がワークスペース外にある場合は `--add-dir` で親ディレクトリへの読み取りを許可します。
+- **他スキルが併記された場合の扱い**: ユーザーが別の下位作業系スキル（実装・リファクタリング・調査・執筆など）を併記した場合（例: `/<other-skill> /delegate-to-claude`）、そのスキルの `SKILL.md` を呼び出し元で読み込まず、システムから得ている `SKILL.md` の絶対パスを Claude Code への指示に渡して実行させます。`SKILL.md` がワークスペース外にある場合は `--add-dir` で親ディレクトリへの読み取りを許可します。併記スキルに設計・方針判断が含まれる場合でも、上位の目的・方針・制約は呼び出し元が整理してから Claude Code へ渡し、丸投げしません。
 - **出力を絞らせる**: Claude Code がコード全文や長文の思考を出力すると呼び出し元の入力トークンを圧迫します。プロンプトに「コード全文は出力せず、変更ファイル一覧・変更概要（5行以内）・実行した検証結果・未解決の懸念点のみ簡潔に報告すること」と必ず明記します。
 
 ## 実行手順
@@ -92,8 +92,8 @@ claude -p "Read /tmp/claude-brief-task.md and follow the instructions." --model 
 
 ### 4. レビューと差し戻し
 
-1. JSON 出力の `result` と `session_id` を確認し、必要に応じて `git diff --stat` や該当箇所の差分だけをレビューします。
-2. 同一ターン内のレビュー結果として修正や追加調査が必要な場合は、控えておいた `session_id` で同一セッションを再開し、ゼロからの再読み込みを避けます（後続ターンで `/delegate-to-claude` の指定がない場合は再開しません）。
+1. JSON 出力の `result` と `session_id` を確認します。ファイル変更を伴う委譲では、必ず `git diff --stat` や該当箇所の差分を確認して最終レビューを行います。
+2. 同一ターン内のレビュー結果として修正や追加調査が必要な場合は、控えておいた `session_id` で同一セッションを再開し、ゼロからの再読み込みを避けます（後続ターンで明示的なスキル指定がない場合は再開しません）。
 
 ```bash
 claude -p "<修正指示>" -r <session_id> --model <model> --output-format json

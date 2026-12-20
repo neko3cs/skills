@@ -26,8 +26,8 @@ Adding, removing, or editing skills under `skills/` requires no manifest edits. 
 `SKILL.md` follows <https://agentskills.io/specification>. On top of it:
 
 - Frontmatter `description` is **English**; the `SKILL.md` body is **Japanese**.
-- `description` alone decides whether a skill fires, so include the phrasings a user would actually type, in both English and Japanese.
+- `description` alone decides whether a skill fires, so include the phrasings a user would actually type, in both English and Japanese. Exception: explicit-invocation-only skills (`disable-model-invocation: true`) omit natural-language trigger phrases and state that they run only on explicit invocation.
 - `license: MIT` on every skill.
-- **Do not invent subdirectory names.** Use `references/` (documents), `assets/` (templates, schemas, images), `scripts/` (executables), even when a skill-specific name would read better. Consistency across skills beats the better name.
+- **Do not invent subdirectory names.** Use `references/` (documents), `assets/` (templates, schemas, images), `scripts/` (executables), even when a skill-specific name would read better. Consistency across skills beats the better name. Exception: `agents/openai.yaml` is allowed when Codex-specific skill policy (such as `policy.allow_implicit_invocation: false`) is required.
 - **Only a skill that orchestrates other skills names them** (none does today). Such a skill names each skill it calls, because a loose hint like "implement with TDD" may not load the skill mid-task, and its house rules then drop silently. Every other skill names no caller and no peer: state the rule inline, or say the work is out of scope. This keeps dependencies one-way, so restructuring one skill never breaks another.
 - **The skill list lives in `README.md` only.** Agents receive the list from the harness, so `AGENTS.md` does not duplicate it. Add the `README.md` entry in the same commit as the skill.
